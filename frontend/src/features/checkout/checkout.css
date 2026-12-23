@@ -1,0 +1,15 @@
+.store .checkout button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.store .panel p[role="alert"] {
+  margin: 0;
+  color: #a2261b;
+  overflow-wrap: anywhere;
+}
+.store .checkout label {
+  min-width: 0;
+}
+.store .checkout input {
+  min-height: 46px;
+}

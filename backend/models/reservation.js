@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import validator from "validator";
 
 const reservationSchema = new mongoose.Schema({
+  slot: { type: String, unique: true, sparse: true },
+  contactSlot: { type: String, unique: true, sparse: true },
   firstName: {
     type: String,
     required: [true, "First name is required"],
@@ -20,7 +22,7 @@ const reservationSchema = new mongoose.Schema({
     type: Date,
     required: [true, "Reservation date is required"],
     validate: {
-      validator: function(v) {
+      validator: function (v) {
         return v > new Date();
       },
       message: "Reservation date must be in the future",
@@ -29,7 +31,10 @@ const reservationSchema = new mongoose.Schema({
   time: {
     type: String,
     required: [true, "Reservation time is required"],
-    match: [/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/, "Please provide time in HH:MM format"],
+    match: [
+      /^([01]?[0-9]|2[0-3]):[0-5][0-9]$/,
+      "Please provide time in HH:MM format",
+    ],
   },
   email: {
     type: String,

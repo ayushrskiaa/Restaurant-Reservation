@@ -1,25 +1,20 @@
-import dotenv from "dotenv";
-dotenv.config();
 import app from "./app.js";
-import cors from "cors";
-
-// CORS configuration
-app.use(cors({
-  origin: [
-    process.env.FRONTEND_URL_LOCAL,
-    process.env.FRONTEND_URL_PROD,
-    process.env.FRONTEND_URL_VERCEL,
-    process.env.FRONTEND_URL_RENDER
-  ],
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-}));
-
-app.get("/cors-check", (req, res) => {
-  res.json({ message: "CORS is working!" });
-});
-
-app.listen(process.env.PORT, () => {
-  console.log(`SERVER HAS STARTED AT PORT ${process.env.PORT}`);
-});
+import { connect } from "./src/db.js";
+import mongoose from "mongoose";
+try {
+  await connect();
+  const server = app.listen(
+    Number(process.env.PORT || 4000),
+    process.env.HOST || "127.0.0.1",
+    () =>
+      console.info("Orderlytics API listening on port", server.address().port),
+  );
+  for (const signal of ["SIGINT", "SIGTERM"])
+    process.once(signal, () => server.close(() => mongoose.disconnect()));
+} catch {
+  console.error(
+    "Could not start API. Check MongoDB configuration and indexes.",
+  );
+  process.exitCode = 1;
+  await mongoose.disconnect();
+}
