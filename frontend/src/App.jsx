@@ -1,27 +1,29 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { Toaster } from 'react-hot-toast';
-import Home from "./Pages/Home/Home";
-import NotFound from './Pages/NotFound/NotFound';
-import CheckoutPage from "./components/checkOut";
-import Success from './Pages/Success/Success';
-import RestaurantDashboard from "./components/ClientSideComponents/RestaurantDashboard";
-import Chatbot from "./components/Chatbot";
-import './App.css';
-
-function App() {
-  return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/checkOut" element={<CheckoutPage />} />
-        <Route path="/success" element={<Success />} />
-        <Route path="/restaurant-dashboard" element={<RestaurantDashboard />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-      <Toaster />
-      <Chatbot />
-    </Router>
-  );
+import { lazy, Suspense, useState, useEffect } from "react";
+import "./design.css";
+import Storefront from "./features/storefront/Storefront";
+const Staff = lazy(() => import("./features/staff/Staff"));
+export default function App() {
+  const [hash, route] = useState(location.hash);
+  useEffect(() => {
+    const change = () => {
+      route(location.hash);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
+  if (
+    hash === "#staff" ||
+    (!hash && location.pathname === "/restaurant-dashboard")
+  )
+    return (
+      <Suspense fallback={<p>Loading dashboard…</p>}>
+        <Staff
+          onExit={() => {
+            location.hash = "menu";
+          }}
+        />
+      </Suspense>
+    );
+  return <Storefront />;
 }
-
-export default App;

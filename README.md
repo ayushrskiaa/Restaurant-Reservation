@@ -1,131 +1,16 @@
-# Restaurant Reservation & Food Ordering App 🍽️
+# Orderlytics
 
-A full-stack MERN (MongoDB, Express, React, Node.js) application for restaurant table reservations and online food ordering.  
-Beautifully designed for both desktop and mobile, with a modern UI, admin features, and seamless user experience.
+Restaurant ordering, reservations and a kitchen queue. The production site uses the Express API and MongoDB. The design preview under frontend/review is isolated and uses simulated orders. The App folder contains the existing WebView shell.
 
----
+## Start locally
 
-## 🚀 Features
+Use Node 22 and a local MongoDB server. Copy backend/.env.example to backend/.env and set STAFF_PASSWORD to a unique secret of at least 16 characters. In backend run `npm ci`, optionally `npm run seed` for an empty local orderlytics_dev database, then `npm start`. In frontend run `npm ci` and `npm run dev`. Vite forwards /api to localhost port 4000. Open / for the storefront or /#staff for operations.
 
-- **Table Reservation:**  
-  Book tables with date, time, and guest details. Prevents double-booking and validates all inputs.
+## Structure
 
-- **Online Food Ordering:**  
-  Browse menu by categories, add items to cart, adjust quantities, and place orders with delivery details.
+- frontend/src/features groups storefront, checkout and staff. src/lib/api.js centralizes API requests, deadlines and credentials.
+- backend/app.js exposes Express for serverless deployments. server.js starts a long-running process. src contains session handling, connection management, catalog, reservations, orders, payments and chat.
+- backend/models preserves the existing product, order history and reservation collections. New writes use one order record throughout the lifecycle.
+- The staff queue refreshes every 15 seconds. The history page shows totals for completed orders matching the search. Customers can refresh recent orders on their original browser.
 
-- **Order History:**  
-  Users can view their past orders and reservation history.
-
-- **Admin Panel:**  
-  Manage menu items, view all reservations and orders, and update restaurant info.
-
-- **Responsive Design:**  
-  Optimized for both desktop and mobile devices.
-
-- **Modern UI:**  
-  Clean, attractive interface with smooth transitions and easy navigation.
-
----
-
-## 🛠️ Tech Stack
-
-- **Frontend:**  
-  React, Vite, CSS Modules  
-  (with modern hooks and functional components)
-
-- **Backend:**  
-  Node.js, Express
-
-- **Database:**  
-  MongoDB (Mongoose ODM)
-
-- **Other:**  
-  JWT Auth, REST API, CORS, Vercel/Netlify ready
-
----
-
-## 📦 Folder Structure
-
-```
-RESTAURANT_RESERVATION/
-├── backend/
-│   ├── controller/         # All backend controllers (orders, reservations, products)
-│   ├── database/           # MongoDB connection
-│   ├── middlewares/        # Error handling, auth, etc.
-│   ├── models/             # Mongoose models
-│   ├── routes/             # Express routes
-│   ├── server.js           # Entry point
-│   └── ...
-├── frontend/
-│   ├── public/             # Static assets (images, SVGs)
-│   ├── src/
-│   │   ├── components/     # React components
-│   │   ├── App.jsx         # Main app
-│   │   ├── main.jsx        # Entry point
-│   │   └── index.css       # Global styles
-│   ├── package.json
-│   └── ...
-└── README.md
-```
-
----
-
-## ⚡ Quick Start
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/your-username/restaurant-reservation.git
-cd RESTAURANT_RESERVATION
-```
-
-### 2. Setup Backend
-
-```bash
-cd backend
-npm install
-# Create a .env file with your MongoDB URI and PORT
-npm start
-```
-
-### 3. Setup Frontend
-
-```bash
-cd ../frontend
-npm install
-npm run dev
-```
-
-
-
-
----
-
-## 🖼️ Screenshots
-
-| Desktop Menu | Mobile Reservation | Admin Panel |
-|:------------:|:-----------------:|:-----------:|
-| ![Desktop Menu](public/about1.png) | ![Mobile Reservation](public/about2.jpg) | ![Admin Panel](public/about3.jpg) |
-
----
-
-
-
----
-
-## 👨‍💻 Author
-
-- [Ayush Rskiaa](https://github.com/ayushrskiaa09)
-- Contributions welcome!
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License.
-
----
-
-## ⭐️ Star this repo if you like it!
-
----
+See [setup and rollout](DEVELOPMENT_SETUP.md), [API](API_DOCUMENTATION.md), [testing](TESTING_GUIDE.md) and [security](SECURITY.md).

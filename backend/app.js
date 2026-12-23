@@ -1,89 +1,83 @@
+import "dotenv/config";
 import express from "express";
-import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
-import morgan from "morgan";
-import { v2 as cloudinary } from "cloudinary";
-import { errorMiddleware } from "./middlewares/error.js";
-import reservationRouter from "./routes/reservationRoute.js";
-import orderRouter from "./routes/orderRoute.js";
-import historyRouter from "./routes/historyRoutes.js";
-import productRouter from "./routes/productRoutes.js";
-import paymentRoutes from "./routes/paymentRoutes.js";
-import chatbotRouter from "./routes/chatbotRoutes.js";
-import { dbConnection } from "./database/dbConnection.js";
+import { rateLimit } from "express-rate-limit";
+import { login, loginLimit, logout } from "./src/auth.js";
+import { connect } from "./src/db.js";
+import orders from "./src/orders/routes.js";
+import catalog from "./src/catalog/routes.js";
+import reservations from "./src/reservations/routes.js";
+import chat from "./src/chat/routes.js";
 
 const app = express();
-dotenv.config({ path: "./config.env" });
-
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
-
-// Security middleware
-app.use(helmet()); // Sets various HTTP headers for security
-app.use(morgan("combined")); // Request logging
-
-// Rate limiting
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
-  message: "Too many requests from this IP, please try again later.",
-});
-app.use(limiter);
-
-// Stricter rate limit for auth endpoints
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5, // 5 requests per 15 minutes
-  message: "Too many login attempts, please try again later.",
-});
-
-// Use allowed origins from .env
-const allowedOrigins = [
+if (process.env.TRUST_PROXY_HOPS)
+  app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS));
+const origins = [
   process.env.FRONTEND_URL_LOCAL,
   process.env.FRONTEND_URL_PROD,
   process.env.FRONTEND_URL_VERCEL,
-  process.env.FRONTEND_URL_RENDER
-];
+  process.env.FRONTEND_URL_RENDER,
+].filter(Boolean);
 app.use(
-  cors({
-    origin: function (origin, callback) {
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      } else {
-        return callback(new Error("Not allowed by CORS"));
-      }
+  helmet(),
+  cors({ origin: origins }),
+  express.json({
+    limit: "128kb",
+    verify(req, res, buf) {
+      if (req.path === "/api/v1/orders/webhook") req.rawBody = buf;
     },
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  })
+  }),
 );
-
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
-
-app.use("/api/v1/reservation", reservationRouter);
-app.use("/api/v1/Orders", orderRouter);
-app.use("/api/v1/orderHistory", historyRouter);
-app.use("/api/v1/products", productRouter);
-app.use("/api/v1/payment", paymentRoutes);
-app.use("/api/v1/chatbot", chatbotRouter);
-app.use("/public", express.static("public")); // Serve images
-app.get("/", (req, res, next) => {
-  return res.status(200).json({
-    success: true,
-    message: "HELLO WORLD AGAIN",
-  });
+app.get("/", (_req, res) =>
+  res.json({ success: true, service: "Orderlytics" }),
+);
+app.use(
+  "/api/v1",
+  rateLimit({
+    windowMs: 60000,
+    limit: 120,
+    message: { message: "Please try again in one minute." },
+  }),
+  async (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    try {
+      await connect();
+    } catch {
+      return res
+        .status(503)
+        .json({ message: "Database unavailable. Please retry shortly." });
+    }
+    next();
+  },
+);
+app.post("/api/v1/staff/login", loginLimit, login);
+app.post("/api/v1/staff/logout", logout);
+app.use("/api/v1/products", catalog);
+app.use("/api/v1/orders", orders);
+app.use(["/api/v1/reservations", "/api/v1/reservation"], reservations);
+app.use("/api/v1/chatbot", chat);
+app.use((_req, res) =>
+  res.status(404).json({ message: "Endpoint not found." }),
+);
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (
+    err.name === "ValidationError" ||
+    err.name === "CastError" ||
+    err.name === "MulterError"
+  )
+    return res
+      .status(400)
+      .json({ message: "Check the submitted fields or file size." });
+  if (err.type === "entity.parse.failed")
+    return res.status(400).json({ message: "Invalid JSON." });
+  const status = err.status || err.statusCode;
+  if (Number.isInteger(status) && status >= 400 && status < 500)
+    return res.status(status).json({ message: err.message });
+  console.error("API failure", req.method, err.name, err.code);
+  res
+    .status([502, 503].includes(status) ? status : 500)
+    .json({ message: "Service unavailable. Please try again." });
 });
-
-dbConnection();
-
-app.use(errorMiddleware);
-
 export default app;
